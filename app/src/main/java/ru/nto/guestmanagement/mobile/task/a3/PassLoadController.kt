@@ -23,54 +23,71 @@ class PassLoadController(
     private val repository: PassRepository,
     private val scope: CoroutineScope,
 ) {
-    val state: StateFlow<PassScreenState> = MutableStateFlow(PassScreenState.InitialLoading)
-    private var zagruzka = false
+    private val myState = MutableStateFlow<PassScreenState>(PassScreenState.InitialLoading)
+    val state: StateFlow<PassScreenState> = myState
+    private var zagruzkaIdet = false
     fun start() {
-        zagruzka = true
-        (state as MutableStateFlow<PassScreenState>).value = PassScreenState.InitialLoading
+        if (zagruzkaIdet == true) {
+            return
+        }
+        if (myState.value !is PassScreenState.InitialLoading) {
+            return
+        }
+        zagruzkaIdet = true
+        myState.value = PassScreenState.InitialLoading
         scope.launch {
-            val res = repository.load()
-            zagruzka = false
-            if (res.isSuccess) {
-                val d = res.getOrNull()
-                if (d != null) {
-                    (state as MutableStateFlow<PassScreenState>).value = PassScreenState.Content(d, false, false)
+            val resultat = repository.load()
+            zagruzkaIdet = false
+
+            if (resultat.isSuccess) {
+                val dannie = resultat.getOrNull()
+                if (dannie != null) {
+                    myState.value = PassScreenState.Content(dannie, false, false)
                 }
             } else {
-                var err = "Не удалось загрузить пропуск"
-                val ex = res.exceptionOrNull()
-                if (ex != null && ex.message != null) {
-                    err = ex.message!!
+                var oshibka = "Не удалось загрузить пропуск"
+                val iskluchenie = resultat.exceptionOrNull()
+                if (iskluchenie != null) {
+                    if (iskluchenie.message != null) {
+                        oshibka = iskluchenie.message!!
+                    }
                 }
-                (state as MutableStateFlow<PassScreenState>).value = PassScreenState.InitialError(err)
+                myState.value = PassScreenState.InitialError(oshibka)
             }
         }
     }
+
     fun refresh() {
-        if (zagruzka) return
-        val s = state.value
-        if (s is PassScreenState.Content) {
-            if (s.isRefreshing) return
-            zagruzka = true
-            (state as MutableStateFlow<PassScreenState>).value = PassScreenState.Content(s.data, true, false)
+        if (zagruzkaIdet == true) {
+            return
+        }
+        val tekusheeSostoyanie = myState.value
+        if (tekusheeSostoyanie is PassScreenState.Content) {
+            zagruzkaIdet = true
+            // Создаем новое состояние вручную
+            myState.value = PassScreenState.Content(tekusheeSostoyanie.data, true, false)
             scope.launch {
-                val res = repository.load()
-                zagruzka = false
-                if (res.isSuccess) {
-                    val d = res.getOrNull()
-                    if (d != null) {
-                        (state as MutableStateFlow<PassScreenState>).value = PassScreenState.Content(d, false, false)
+                val resultat = repository.load()
+                zagruzkaIdet = false
+                if (resultat.isSuccess) {
+                    val novyeDannye = resultat.getOrNull()
+                    if (novyeDannye != null) {
+                        myState.value = PassScreenState.Content(novyeDannye, false, false)
                     }
                 } else {
-                    (state as MutableStateFlow<PassScreenState>).value = PassScreenState.Content(s.data, false, true)
+                    // Возвращаем старые данные, ставим isOffline = true
+                    myState.value = PassScreenState.Content(tekusheeSostoyanie.data, false, true)
                 }
             }
         }
     }
     fun retry() {
-        if (zagruzka) return
-        val s = state.value
-        if (s is PassScreenState.InitialError) {
+        if (zagruzkaIdet == true) {
+            return
+        }
+        val tekusheeSostoyanie = myState.value
+        if (tekusheeSostoyanie is PassScreenState.InitialError) {
+            myState.value = PassScreenState.InitialLoading
             start()
         }
     }

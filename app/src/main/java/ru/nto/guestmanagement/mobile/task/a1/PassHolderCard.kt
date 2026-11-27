@@ -31,53 +31,55 @@ fun PassHolderCard(pass: PassDetails, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.testTag("pass_holder")
         )
-        if (pass.visitor.organization != null && pass.visitor.organization != "") {
-            Text(
-                text = pass.visitor.organization,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("pass_organization")
-            )
-        }
-        val fmtDate = DateTimeFormatter.ofPattern("dd.MM.yyyy")
-        val fmtTime = DateTimeFormatter.ofPattern("HH:mm")
-        if (pass.validFrom.toLocalDate() == pass.validTo.toLocalDate()) {
-            val str = "Действует " + pass.validFrom.format(fmtDate) + ", " + pass.validFrom.format(fmtTime) + "\u2013" + pass.validTo.format(fmtTime)
-            Text(
-                text = str,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("pass_valid_period")
-            )
-        } else {
-            val str = "Действует с " + pass.validFrom.format(fmtDate) + " " + pass.validFrom.format(fmtTime) + " по " + pass.validTo.format(fmtDate) + " " + pass.validTo.format(fmtTime)
-            Text(
-                text = str,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("pass_valid_period")
-            )
-        }
-        if (pass.maxEntries == 1) {
-            Text(
-                text = "Разовый пропуск",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("pass_entries_limit")
-            )
-        } else {
-            var slovo = "проходов"
-            val ostatok = pass.maxEntries % 10
-            val ostatok100 = pass.maxEntries % 100
-
-            if (ostatok100 >= 11 && ostatok100 <= 14) {
-                slovo = "проходов"
-            } else if (ostatok == 1) {
-                slovo = "проход"
-            } else if (ostatok >= 2 && ostatok <= 4) {
-                slovo = "прохода"
+        val org = pass.visitor.organization
+        if (org != null) {
+            if (org.trim() != "") {
+                Text(
+                    text = org,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.testTag("pass_organization")
+                )
             }
-            Text(
-                text = "Лимит: " + pass.maxEntries + " " + slovo,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("pass_entries_limit")
-            )
         }
+        val formatDate = DateTimeFormatter.ofPattern("dd.MM.yyyy")
+        val formatTime = DateTimeFormatter.ofPattern("HH:mm")
+        val date1 = pass.validFrom.toLocalDate()
+        val date2 = pass.validTo.toLocalDate()
+        var textPeriod = ""
+        if (date1 == date2) {
+            textPeriod = "Действует " + pass.validFrom.format(formatDate) + ", " + pass.validFrom.format(formatTime) + "\u2013" + pass.validTo.format(formatTime)
+        } else {
+            textPeriod = "Действует с " + pass.validFrom.format(formatDate) + " " + pass.validFrom.format(formatTime) + " по " + pass.validTo.format(formatDate) + " " + pass.validTo.format(formatTime)
+        }
+        Text(
+            text = textPeriod,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("pass_valid_period")
+        )
+        var textLimit = ""
+        if (pass.maxEntries == 1) {
+            textLimit = "Разовый пропуск"
+        } else {
+            val slovo = getSlovo(pass.maxEntries)
+            textLimit = "Лимит: " + pass.maxEntries + " " + slovo
+        }
+        Text(
+            text = textLimit,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("pass_entries_limit")
+        )
+    }
+}
+private fun getSlovo(n: Int): String {
+    val ostatok = n % 10
+    val ostatok100 = n % 100
+    if (ostatok100 >= 11 && ostatok100 <= 14) {
+        return "проходов"
+    } else if (ostatok == 1) {
+        return "проход"
+    } else if (ostatok >= 2 && ostatok <= 4) {
+        return "прохода"
+    } else {
+        return "проходов"
     }
 }
